@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lillian's Address Book</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%AC%3C/text%3E%3C/svg%3E">
+<style>
+:root{--ink:#3b1d5a;--pink:#e0489a;--purple:#7b3fd1;--soft:#fdf0fa;--card:#ffffff;--line:#e9d3f5}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:linear-gradient(160deg,#ffe3f4,#e6dcff 60%,#d8ecff);min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:18px 14px 60px}
+h1{margin:6px 0 4px;font-size:2rem;text-align:center;color:var(--purple)}
+.sub{text-align:center;margin:0 0 18px;opacity:.8}
+button,input,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:14px;padding:12px 16px;font-weight:700;background:var(--purple);color:#fff;min-height:48px}
+button.alt{background:#fff;color:var(--purple);border:2px solid var(--purple)}
+button.pink{background:var(--pink)}
+button:disabled{opacity:.5;cursor:default}
+input,textarea{width:100%;padding:13px 14px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink);font-size:1.1rem}
+input:focus,textarea:focus{outline:3px solid #c9a8f5;border-color:var(--purple)}
+.panel{background:rgba(255,255,255,.85);border-radius:20px;padding:22px;box-shadow:0 6px 20px rgba(80,30,120,.15)}
+#lock{max-width:380px;margin:40px auto;text-align:center}
+#lock input{text-align:center;font-size:1.8rem;letter-spacing:.3em;margin:14px 0}
+.remember{display:flex;gap:8px;align-items:center;justify-content:center;margin:0 0 14px;font-size:.95rem}
+.remember input{width:auto}
+.msg{min-height:1.4em;margin:10px 0 0;font-weight:600;color:#b3004f}
+.top{display:flex;gap:10px;margin-bottom:14px}
+.top input{flex:1}
+.count{margin:0 0 10px;opacity:.75;font-size:.95rem}
+.entry{background:var(--card);border-radius:18px;padding:16px 16px 14px;margin-bottom:14px;box-shadow:0 3px 12px rgba(80,30,120,.13);border-left:8px solid var(--pink)}
+.entry h2{margin:0 0 6px;font-size:1.5rem;color:var(--purple);overflow-wrap:anywhere}
+.addr{font-size:1.7rem;line-height:1.3;font-weight:700;overflow-wrap:anywhere}
+.note{margin-top:8px;opacity:.75;font-size:1rem;overflow-wrap:anywhere}
+.noaddr{font-size:1.1rem;opacity:.6;font-weight:600}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btns a,.btns button{flex:1 1 110px;text-align:center;text-decoration:none}
+a.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:14px;padding:12px 16px;font-weight:700;background:var(--pink);color:#fff;min-height:48px;overflow-wrap:anywhere}
+.empty{text-align:center;padding:30px 10px;opacity:.7}
+.hidden{display:none!important}
+.overlay{position:fixed;inset:0;background:#fff;z-index:50;display:flex;flex-direction:column;padding:18px;overflow:auto}
+.overlay .close{align-self:flex-end}
+.big{margin:auto;text-align:center;width:100%}
+.big .n{font-size:clamp(2.2rem,8vw,4rem);font-weight:800;color:var(--purple);overflow-wrap:anywhere}
+.big .a{font-size:clamp(2.6rem,10vw,5.5rem);font-weight:800;line-height:1.2;margin-top:12px;overflow-wrap:anywhere}
+.modal{position:fixed;inset:0;background:rgba(40,10,70,.55);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto}
+.modal .box{background:#fff;border-radius:20px;padding:20px;width:100%;max-width:520px;margin-top:20px}
+.modal label{display:block;font-weight:700;margin:12px 0 4px}
+.row2{display:grid;grid-template-columns:2fr 1fr 1.2fr;gap:8px}
+.modal .acts{display:flex;gap:10px;margin-top:18px}
+.modal .acts button{flex:1}
+.footer{display:flex;justify-content:center;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Lillian's Address Book</h1>
+  <p class="sub">Addresses for letters to my friends</p>
+
+  <div id="setup" class="panel hidden">
+    <b>Setup needed.</b> The address book is not connected yet. Add the web app link to the
+    <code>APPS_SCRIPT_URL</code> line in index.html.
+  </div>
+
+  <div id="lock" class="panel">
+    <div style="font-size:3rem">🔒</div>
+    <b>Enter your PIN</b>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="PIN">
+    <label class="remember"><input id="remember" type="checkbox"> Remember me on this device</label>
+    <button id="unlock" class="pink" style="width:100%">Open</button>
+    <p id="lockmsg" class="msg" role="alert"></p>
+  </div>
+
+  <div id="book" class="hidden">
+    <div class="top">
+      <input id="q" type="search" placeholder="Search names, towns, anything" autocomplete="off" aria-label="Search">
+      <button id="add" class="pink">+ Add</button>
+    </div>
+    <p id="count" class="count"></p>
+    <div id="list"></div>
+    <div class="footer"><button id="lockbtn" class="alt">Lock</button></div>
+  </div>
+</div>
+
+<div id="bigview" class="overlay hidden">
+  <button class="alt close" id="bigclose">Close</button>
+  <div class="big"><div class="n" id="bign"></div><div class="a" id="biga"></div></div>
+</div>
+
+<div id="modal" class="modal hidden">
+  <div class="box">
+    <h2 id="mtitle" style="margin:0;color:var(--purple)">Add a friend</h2>
+    <label for="f_name">Name</label><input id="f_name" autocomplete="off">
+    <label for="f_street">Street</label><input id="f_street" autocomplete="off">
+    <div class="row2">
+      <div><label for="f_city">City</label><input id="f_city" autocomplete="off"></div>
+      <div><label for="f_state">State</label><input id="f_state" autocomplete="off" maxlength="20"></div>
+      <div><label for="f_zip">Zip</label><input id="f_zip" autocomplete="off" inputmode="numeric" maxlength="12"></div>
+    </div>
+    <label for="f_email">Email (if they have one)</label><input id="f_email" type="email" autocomplete="off">
+    <label for="f_notes">Notes</label><textarea id="f_notes" rows="2"></textarea>
+    <p id="mmsg" class="msg" role="alert"></p>
+    <div class="acts"><button class="alt" id="mcancel">Cancel</button><button class="pink" id="msave">Save</button></div>
+  </div>
+</div>
+
+<script>
+// Paste the Apps Script web app URL here (it ends in /exec). It is not a secret:
+// the page gets no addresses unless the correct PIN is sent to it.
+var APPS_SCRIPT_URL = '';
+
+(function(){
+  var IDLE_MS = 5 * 60 * 1000;
+  var pin = '';
+  var entries = [];
+  var editingId = null;
+  var idleTimer = null;
+  var busy = false;
+
+  function $(id){ return document.getElementById(id); }
+  function show(id, on){ $(id).classList.toggle('hidden', !on); }
+
+  function el(tag, cls, text){
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function call(params){
+    var qs = new URLSearchParams(params);
+    qs.set('pin', pin);
+    return fetch(APPS_SCRIPT_URL + '?' + qs.toString(), { cache: 'no-store' })
+      .then(function(r){ return r.json(); });
+  }
+
+  function lockMessage(res){
+    if (res.error === 'wrong_pin') return res.message + ' ' + res.triesLeft + ' tries left.';
+    if (res.error === 'locked') return 'Locked for about ' + res.minutes + ' minutes. Please try again later.';
+    return res.message || 'Could not open the address book.';
+  }
+
+  function clearStored(keepRemembered){
+    try { sessionStorage.removeItem('la_pin'); if (!keepRemembered) localStorage.removeItem('la_pin'); } catch(e){}
+  }
+
+  // keepRemembered: automatic locks keep a PIN the user chose to remember; the Lock button forgets it
+  function doLock(msg, keepRemembered){
+    pin = ''; entries = [];
+    clearStored(keepRemembered);
+    $('list').textContent = '';
+    $('q').value = '';
+    $('pin').value = '';
+    show('book', false); show('lock', true);
+    show('bigview', false); show('modal', false);
+    $('lockmsg').textContent = msg || '';
+    clearTimeout(idleTimer);
+  }
+
+  function resetIdle(){
+    clearTimeout(idleTimer);
+    if (pin) idleTimer = setTimeout(function(){ doLock('Locked after a few minutes. Enter your PIN again.', true); }, IDLE_MS);
+  }
+
+  function tryUnlock(fromStore){
+    if (busy || !APPS_SCRIPT_URL) return;
+    busy = true;
+    $('unlock').disabled = true;
+    $('lockmsg').textContent = fromStore ? '' : 'Checking...';
+    call({ action: 'list' }).then(function(res){
+      busy = false; $('unlock').disabled = false;
+      if (!res.ok) {
+        pin = '';
+        if (fromStore) clearStored();
+        $('lockmsg').textContent = lockMessage(res);
+        $('pin').value = '';
+        return;
+      }
+      try {
+        sessionStorage.setItem('la_pin', pin);
+        if ($('remember').checked) localStorage.setItem('la_pin', pin);
+      } catch(e){}
+      entries = res.entries;
+      $('lockmsg').textContent = '';
+      $('pin').value = '';
+      show('lock', false); show('book', true);
+      render(); resetIdle();
+    }).catch(function(){
+      busy = false; $('unlock').disabled = false;
+      pin = '';
+      $('lockmsg').textContent = 'Could not connect. Check the internet and try again.';
+    });
+  }
+
+  function addrLines(e){
+    var l2 = [e.city, [e.state, e.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    return [e.street, l2].filter(Boolean);
+  }
+
+  function norm(s){ return String(s || '').toLowerCase(); }
+
+  function render(){
+    var q = norm($('q').value).trim();
+    var shown = entries.slice().sort(function(a, b){ return norm(a.name).localeCompare(norm(b.name)); })
+      .filter(function(e){
+        if (!q) return true;
+        return norm([e.name, e.street, e.city, e.state, e.zip, e.email, e.notes].join(' ')).indexOf(q) !== -1;
+      });
+    $('count').textContent = entries.length
+      ? shown.length + ' of ' + entries.length + ' friends'
+      : '';
+    var list = $('list');
+    list.textContent = '';
+    if (!shown.length) {
+      list.appendChild(el('div', 'empty', entries.length ? 'No friends match that search.' : 'No friends yet. Tap + Add to start.'));
+      return;
+    }
+    shown.forEach(function(e){
+      var card = el('div', 'entry');
+      card.appendChild(el('h2', '', e.name));
+      var lines = addrLines(e);
+      if (lines.length) {
+        var a = el('div', 'addr');
+        lines.forEach(function(t, i){ if (i) a.appendChild(document.createElement('br')); a.appendChild(document.createTextNode(t)); });
+        card.appendChild(a);
+      } else {
+        card.appendChild(el('div', 'noaddr', 'No address yet'));
+      }
+      if (e.notes) card.appendChild(el('div', 'note', e.notes));
+      var b = el('div', 'btns');
+      if (lines.length) {
+        var big = el('button', '', 'Big view');
+        big.onclick = function(){ openBig(e); };
+        b.appendChild(big);
+        var cp = el('button', 'alt', 'Copy');
+        cp.onclick = function(){ copyAddr(e, cp); };
+        b.appendChild(cp);
+      }
+      if (e.email && /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(e.email)) {
+        var m = el('a', 'btn', 'Email');
+        m.href = 'mailto:' + e.email;
+        m.title = e.email;
+        b.appendChild(m);
+      }
+      var ed = el('button', 'alt', 'Edit');
+      ed.onclick = function(){ openForm(e); };
+      b.appendChild(ed);
+      card.appendChild(b);
+      list.appendChild(card);
+    });
+  }
+
+  function openBig(e){
+    $('bign').textContent = e.name;
+    var big = $('biga');
+    big.textContent = '';
+    addrLines(e).forEach(function(t, i){ if (i) big.appendChild(document.createElement('br')); big.appendChild(document.createTextNode(t)); });
+    show('bigview', true);
+  }
+
+  function copyAddr(e, btn){
+    var txt = [e.name].concat(addrLines(e)).join('\n');
+    var done = function(){ var o = btn.textContent; btn.textContent = 'Copied!'; setTimeout(function(){ btn.textContent = o; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function(){});
+  }
+
+  var F = ['name', 'street', 'city', 'state', 'zip', 'email', 'notes'];
+
+  function openForm(e){
+    editingId = e ? e.id : null;
+    $('mtitle').textContent = e ? 'Edit ' + e.name : 'Add a friend';
+    F.forEach(function(k){ $('f_' + k).value = e ? (e[k] || '') : ''; });
+    $('mmsg').textContent = '';
+    show('modal', true);
+    $('f_name').focus();
+  }
+
+  function saveForm(){
+    if (busy) return;
+    var p = { action: editingId ? 'update' : 'add' };
+    if (editingId) p.id = editingId;
+    F.forEach(function(k){ p[k] = $('f_' + k).value; });
+    if (!p.name.trim()) { $('mmsg').textContent = 'Please enter a name.'; return; }
+    busy = true; $('msave').disabled = true; $('mmsg').textContent = 'Saving...';
+    call(p).then(function(res){
+      busy = false; $('msave').disabled = false;
+      if (!res.ok) {
+        if (res.error === 'wrong_pin' || res.error === 'locked') { doLock(lockMessage(res), false); return; }
+        $('mmsg').textContent = res.message || 'Could not save.';
+        return;
+      }
+      entries = res.entries;
+      show('modal', false);
+      render(); resetIdle();
+    }).catch(function(){
+      busy = false; $('msave').disabled = false;
+      $('mmsg').textContent = 'Could not save. Check the internet and try again.';
+    });
+  }
+
+  $('unlock').onclick = function(){ pin = $('pin').value.trim(); if (pin) tryUnlock(false); };
+  $('pin').addEventListener('keydown', function(ev){ if (ev.key === 'Enter') $('unlock').click(); });
+  $('q').addEventListener('input', render);
+  $('add').onclick = function(){ openForm(null); };
+  $('lockbtn').onclick = function(){ doLock(''); };
+  $('bigclose').onclick = function(){ show('bigview', false); };
+  $('mcancel').onclick = function(){ show('modal', false); };
+  $('msave').onclick = saveForm;
+  ['click', 'keydown', 'touchstart'].forEach(function(t){ document.addEventListener(t, resetIdle, { passive: true }); });
+  document.addEventListener('visibilitychange', function(){
+    // Lock when the page has been hidden (phone put away) so addresses are not left on screen
+    if (document.hidden && pin) doLock('', true);
+  });
+
+  if (!APPS_SCRIPT_URL) { show('setup', true); show('lock', false); return; }
+
+  var saved = '';
+  try { saved = localStorage.getItem('la_pin') || sessionStorage.getItem('la_pin') || ''; } catch(e){}
+  if (saved) { pin = saved; tryUnlock(true); }
+})();
+</script>
+</body>
+</html>
